@@ -243,6 +243,7 @@ html.ccur #cur{display:block}
 #news .nfoot{padding:10px 16px 12px;display:flex;gap:10px;align-items:center;justify-content:flex-end;border-top:2px dashed rgba(0,0,0,.15)}
 #news .nfoot small{margin-right:auto;font:500 12px var(--body);opacity:.7}
 #news #newsGo[disabled]{opacity:.55;cursor:wait}
+#news #gsel{display:flex;gap:4px;align-items:center;font:600 12px var(--body)}#news #gsel button{font:600 12px var(--body);padding:6px 9px;border:2px solid #2a2233;border-radius:10px;background:#fff;color:#2a2233;cursor:pointer}#news #gsel button.on{background:#ffd84d}#news #gsel button[disabled]{opacity:.45;cursor:default}
 @media (orientation:landscape) and (max-height:520px){#news .nbox{max-height:96vh}#news .nhead h2{font-size:18px}#news .nbody{font-size:13px}}
 /* 📱 IL TELEFONO IN MANO (Teo, 26/11/2026, foto da GTA 6): zoomata veloce, mano col telefono, gioco sfocato dietro */
 #c{transition:transform .28s cubic-bezier(.2,.9,.3,1.15),filter .28s}
@@ -391,7 +392,7 @@ body.training #msg,body.training #cinfo,body.training #fsHint{display:none!impor
 <div id="anthMenu" class="menuov" hidden role="dialog" aria-label="Proteine da Antony"><div class="card"><h3>💪 Proteine da Antony<small id="anthInfo"></small></h3><div class="col"><button id="anthYes" class="big" type="button">💪 Compra</button><button id="anthNo" class="ghost" type="button">✕ No, grazie</button></div></div></div>
 <div id="trAsk" class="menuov" hidden role="dialog" aria-label="Addestramento"><div class="card"><h3>🎓 Addestramento<small>Impari giocando: io ti dico cosa fare, tu lo fai. Circa 3 minuti, senza fretta: niente tempo e niente grigio che corre.</small></h3><div class="col"><button id="trGo" class="big" type="button">▶ Inizia l'addestramento</button><button id="trCards" class="ghost" type="button">📺 Guarda le schede in TV</button><button id="trNo" class="ghost" type="button">✕ Non ora</button></div></div></div>
 <div id="tvHint" aria-live="polite"><div class="tb">📺 Tocca la TV: addestramento!</div><div class="ta"></div></div>
-<div id="news" role="dialog" aria-label="Novità della versione"><div class="nbox"><div class="nhead"><h2 id="newsTitle">📋 Novità</h2><p>Karmapolis è in prova (beta): ecco cosa è cambiato.</p></div><div class="nbody" id="newsBody"></div><div class="nfoot"><small id="newsWait">Sto costruendo il paese…</small><button id="newsGo" type="button" disabled>▶ Gioca</button></div></div></div>
+<div id="news" role="dialog" aria-label="Novità della versione"><div class="nbox"><div class="nhead"><h2 id="newsTitle">📋 Novità</h2><p>Karmapolis è in prova (beta): ecco cosa è cambiato.</p></div><div class="nbody" id="newsBody"></div><div class="nfoot"><small id="newsWait">Sto costruendo il paese…</small><span id="gsel" role="group" aria-label="Grafica">Grafica <button type="button" data-g="fumetto">Fumetto</button><button type="button" data-g="max">✨ Massima</button></span><button id="newsGo" type="button" disabled>▶ Gioca</button></div></div></div>
 <div id="load">Sto costruendo il paese…</div>
 <div id="greyHud" aria-live="polite"></div>
 <div id="alarm" aria-live="assertive"></div>
@@ -594,6 +595,11 @@ function fill(){ var b=document.getElementById('newsBody'); if(!b) return; var d
   b.innerHTML=li(NEWS[0])+(NEWS.length>1?'<details><summary>Versioni precedenti</summary>'+NEWS.slice(1).map(li).join('')+'</details>':''); }
 function close(){ var n=document.getElementById('news'); if(!n||n.hidden) return; var g=document.getElementById('newsGo'); if(g&&g.disabled) return; n.hidden=true; window.__newsOpen=false; }
 window.__newsOpen=true; window.__newsClose=close; window.__NEWS=NEWS;
+window.__gfxChoose=function(g){ if(window.__bootOk) window.__bootOk(); /* è un ricaricamento voluto, non un blocco */ try{ localStorage.setItem('karmapolis_grafica',g==='max'?'max':'fumetto'); if(g==='fumetto') localStorage.removeItem('karmapolis_gfxmin'); else localStorage.setItem('karmapolis_gfxmin',g==='min'?'1':'0'); }catch(e){} location.reload(); };
+document.addEventListener('DOMContentLoaded',function(){ var cur='fumetto'; try{ if(localStorage.getItem('karmapolis_gfxmin')==='1') cur='min'; else if(localStorage.getItem('karmapolis_grafica')==='max') cur='max'; }catch(e){}
+  [].forEach.call(document.querySelectorAll('#gsel button'),function(b){ var g=b.getAttribute('data-g'); if(g===cur) b.className='on'; if(g==='max'){ b.title='Pensata per PC con una buona scheda video'; }
+    b.disabled=true; var t=setInterval(function(){ if(window.__ready){ clearInterval(t); b.disabled=!!(g==='max'&&window.__dev&&window.__dev.gl!==2); } },250); // si cambia solo a gioco caricato
+    b.addEventListener('click',function(){ if(g!==cur) window.__gfxChoose(g); }); }); });
 document.addEventListener('DOMContentLoaded',function(){ fill(); var g=document.getElementById('newsGo'); g.addEventListener('click',close);
   document.addEventListener('keydown',function(e){ if(window.__newsOpen && (e.key==='Enter'||e.key===' '||e.key==='Escape')){ e.preventDefault(); close(); } },true);
   var t=setInterval(function(){ if(window.__ready){ clearInterval(t); g.disabled=false; var w=document.getElementById('newsWait'); if(w) w.textContent='Pronto!'; } },250);
@@ -605,10 +611,12 @@ document.addEventListener('DOMContentLoaded',function(){ fill(); var g=document.
 (function(){ function show(t){ try{ var L=document.getElementById('load'); if(!L){ L=document.createElement('div'); L.id='load'; document.body.appendChild(L); } L.dataset.err='1'; L.style.display='grid'; L.hidden=false; L.style.zIndex=99; L.style.fontSize='15px'; L.style.padding='20px'; L.style.textAlign='center'; L.innerHTML='⚠️ Errore: '+String(t).slice(0,220).replace(/</g,'&lt;')+'<br><br><small>'+(window.__devLine?window.__devLine():'')+'<br>'+navigator.userAgent.replace(/</g,'')+'</small><br><br>📸 Fai uno screenshot e mandalo a Teo!<br><br><button type="button" onclick="location.reload()" style="font:700 15px system-ui;padding:8px 14px;border-radius:999px;border:2.5px solid #2a2233;background:#fff">🔄 Riprova</button> <button type="button" onclick="try{localStorage.setItem(\'karmapolis_gfxmin\',\'1\')}catch(e){};location.reload()" style="font:700 15px system-ui;padding:8px 14px;border-radius:999px;border:2.5px solid #2a2233;background:#ffd84d">🐢 Riprova con la grafica minima</button>'; }catch(e){} }
   window.addEventListener('error',function(e){ show((e.message||'errore')+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':'')); });
   window.addEventListener('unhandledrejection',function(e){ show(e.reason&&e.reason.message||e.reason); });
-  document.addEventListener('DOMContentLoaded',function(){ var c=document.getElementById('c'); if(c) c.addEventListener('webglcontextlost',function(e){ try{ e.preventDefault(); localStorage.setItem('karmapolis_gfxmin','1'); }catch(x){} show('la grafica 3D si è bloccata (memoria del telefono piena). Ho acceso la grafica minima: tocca «Riprova».'); }); });
+  document.addEventListener('DOMContentLoaded',function(){ var c=document.getElementById('c'); if(c) c.addEventListener('webglcontextlost',function(e){ try{ e.preventDefault(); localStorage.setItem('karmapolis_gfxmin','1'); localStorage.removeItem('karmapolis_grafica'); }catch(x){} show('la grafica 3D si è bloccata (memoria del telefono piena). Ho acceso la grafica minima: tocca «Riprova».'); }); });
   window.__showErr=show;
   /* diario di avvio: se il telefono si blocca o ricarica la pagina, la volta dopo dico a che punto era arrivato */
   var KB='karmapolis_boot', prev=null; try{ prev=localStorage.getItem(KB); }catch(e){}
+  /* se l'ultimo avvio in grafica massima non è arrivato in fondo, si torna al Fumetto */
+  try{ if(prev && prev!=='pagina aperta' && localStorage.getItem('karmapolis_grafica')==='max'){ localStorage.removeItem('karmapolis_grafica'); localStorage.removeItem('karmapolis_gfxmin'); } }catch(e){}
   window.__stage=function(t,txt){ try{ localStorage.setItem(KB,t); }catch(e){} var L=document.getElementById('load'); if(L && txt && !L.dataset.err) L.textContent=txt; };
   window.__bootOk=function(){ try{ localStorage.removeItem(KB); }catch(e){} clearTimeout(window.__bootWd); };
   document.addEventListener('DOMContentLoaded',function(){ if(prev){ var L=document.getElementById('load'); if(L) L.innerHTML='Sto costruendo il paese…<br><small style="font:500 13px system-ui;opacity:.75">(l\'ultima volta si è fermato a: '+prev+')</small>'; } });
@@ -676,8 +684,12 @@ if(!GL2){ /* telefoni vecchi senza WebGL2: three.js 0.160 anima i personaggi con
   THREE.ShaderChunk.skinning_pars_vertex='#ifdef USE_SKINNING\n uniform mat4 bindMatrix;\n uniform mat4 bindMatrixInverse;\n uniform highp sampler2D boneTexture;\n mat4 getBoneMatrix( const in float i ){ float j=i*4.0; float x=mod(j,32.0); float y=floor(j/32.0); float d=1.0/32.0; y=d*(y+0.5); vec4 v1=texture2D(boneTexture,vec2(d*(x+0.5),y)); vec4 v2=texture2D(boneTexture,vec2(d*(x+1.5),y)); vec4 v3=texture2D(boneTexture,vec2(d*(x+2.5),y)); vec4 v4=texture2D(boneTexture,vec2(d*(x+3.5),y)); return mat4(v1,v2,v3,v4); }\n#endif';
   THREE.Skeleton.prototype.computeBoneTexture=function(){ const S=32, bm=new Float32Array(S*S*4); bm.set(this.boneMatrices.subarray(0,Math.min(this.boneMatrices.length,bm.length))); const t=new THREE.DataTexture(bm,S,S,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; this.boneMatrices=bm; this.boneTexture=t; return this; }; }
 const FMT1=GL2?THREE.RedFormat:THREE.LuminanceFormat; /* texture a un canale: in WebGL1 «Red» non esiste */
-const PR_MAX=Math.min(devicePixelRatio,LOW?1.4:2); let PR_MIN=LOW?0.9:1, ECO=LOW; let PR=IOS?1:(LOW?Math.min(PR_MAX,1.3):PR_MAX); renderer.setPixelRatio(PR);
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap; renderer.shadowMap.autoUpdate=!LOW;
+// ✨ GRAFICA MASSIMA (a scelta, pensata per PC): materiali realistici, riflessi del cielo, ombre fini, ombre di contatto e bagliori. Si sceglie prima di giocare o da 📱 → Opzioni; il gioco si ricarica.
+const GFX_MAX=(()=>{ try{ return GL2 && localStorage.getItem('karmapolis_grafica')==='max' && localStorage.getItem('karmapolis_gfxmin')!=='1'; }catch(e){ return false; } })();
+window.__gfxMax=GFX_MAX; const MAXMATS=[], MAXU={uWet:{value:0}};
+const PR_MAX=Math.min(devicePixelRatio,LOW&&!GFX_MAX?1.4:2); let PR_MIN=LOW?0.9:1, ECO=LOW&&!GFX_MAX; let PR=GFX_MAX?PR_MAX:IOS?1:(LOW?Math.min(PR_MAX,1.3):PR_MAX); renderer.setPixelRatio(PR);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap; renderer.shadowMap.autoUpdate=GFX_MAX||!LOW;
+if(GFX_MAX){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.82; }
 const scene=new THREE.Scene(); scene.fog=new THREE.Fog(0xc9ecff,90,230);
 const camera=new THREE.PerspectiveCamera(30,1,1,600);
 // ---------- materiali cartone ----------
@@ -746,13 +758,35 @@ vec3 paintDetail(vec3 c,vec3 n,vec3 wp){ float lum=dot(c,vec3(0.3,0.59,0.11)); f
   else { d=0.9+0.12*vn2(wp.xz*2.5)+0.05*vn2(wp.xz*13.0); }
   return c*d; }
 `;
-function richToon(m,spec,paint,wear){ m.onBeforeCompile=sh=>{ sh.uniforms.uRimCol=RIM.uRimCol; sh.uniforms.uGrey=GREYU.uGrey; sh.uniforms.uGO=GREYU.uGO; sh.uniforms.uComic=COMIC.uComic; sh.uniforms.uPx=COMIC.uPx; sh.uniforms.uComicA=COMIC.uComicA;
+// materiali della grafica massima: rilievo, ruvidità e pozzanghere calcolati dalla scheda grafica (nessuna texture da scaricare)
+const MAX_GLSL=`
+uniform float uWet;
+float kmH(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float kmN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(kmH(i),kmH(i+vec2(1.0,0.0)),f.x),mix(kmH(i+vec2(0.0,1.0)),kmH(i+vec2(1.0,1.0)),f.x),f.y); }
+vec2 kmUV(vec3 wp,vec3 n){ return abs(n.y)>0.6?wp.xz:vec2(wp.x+wp.z,wp.y); }
+float kmHeight(vec3 wp,vec3 n){ vec2 p=kmUV(wp,n); float px=length(fwidth(wp));
+  float big=kmN(p*3.1)*0.012, mid=kmN(p*13.0)*0.007*(1.0-smoothstep(0.03,0.09,px)), fine=kmN(p*47.0)*0.0025*(1.0-smoothstep(0.008,0.025,px));
+  return big+mid+fine; }
+vec3 kmBump(vec3 pos,vec3 N,vec2 dH,float fd){ vec3 sx=dFdx(pos), sy=dFdy(pos); vec3 r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1)*fd; vec3 g=sign(det)*(dH.x*r1+dH.y*r2); return normalize(abs(det)*N-g); }
+`;
+function maxDetail(sh){ sh.uniforms.uWet=MAXU.uWet;
+  sh.fragmentShader=MAX_GLSL+sh.fragmentShader
+    .replace('#include <color_fragment>','#include <color_fragment>\n { vec2 q=kmUV(vWP,normalize(vWN)); diffuseColor.rgb*=0.88+0.16*kmN(q*1.7)+0.08*kmN(q*19.0); }')
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n { vec3 wn=normalize(vWN); roughnessFactor*=0.8+0.35*kmN(kmUV(vWP,wn)*0.9); if(wn.y>0.8){ float pz=smoothstep(0.42,0.62,kmN(vWP.xz*0.35)); roughnessFactor=mix(roughnessFactor,mix(0.38,0.07,pz),uWet); } roughnessFactor=clamp(roughnessFactor,0.05,1.0); }')
+    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n { vec3 wn=normalize(vWN); if(wn.y>0.8&&uWet>0.01){ float pz=smoothstep(0.42,0.62,kmN(vWP.xz*0.35))*uWet; metalnessFactor=mix(metalnessFactor,0.55,pz); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.55+vec3(0.10,0.13,0.17),pz); roughnessFactor=mix(roughnessFactor,0.06,pz); } }')
+    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n { float kh=kmHeight(vWP,normalize(vWN)); normal=kmBump(-vViewPosition,normal,vec2(dFdx(kh),dFdy(kh)),faceDirection); }'); }
+function maxMaterial(o,spec){ const {gradientMap,...r}=o; const car=gradientMap===gmCar; let m, env;
+  if(car){ m=new THREE.MeshPhysicalMaterial({...r,roughness:0.38,metalness:0.35,clearcoat:1,clearcoatRoughness:0.07}); env=1.1; }
+  else if(spec){ m=new THREE.MeshStandardMaterial({...r,roughness:THREE.MathUtils.clamp(0.62-spec*0.75,0.14,0.6),metalness:spec>=0.55?0.65:0.1}); env=0.9; }
+  else { m=new THREE.MeshStandardMaterial({...r,roughness:0.8,metalness:0}); env=0.32; }
+  m.userData.env=env; m.envMapIntensity=env; MAXMATS.push(m); return m; }
+function richToon(m,spec,paint,wear,detail){ m.onBeforeCompile=sh=>{ sh.uniforms.uRimCol=RIM.uRimCol; sh.uniforms.uGrey=GREYU.uGrey; sh.uniforms.uGO=GREYU.uGO; sh.uniforms.uComic=COMIC.uComic; sh.uniforms.uPx=COMIC.uPx; sh.uniforms.uComicA=COMIC.uComicA;
     sh.vertexShader='varying vec3 vWP; varying vec3 vWN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);');
     if(paint) sh.fragmentShader=PAINT_GLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=paintDetail(diffuseColor.rgb,normalize(vWN),vWP);');
     if(paint||wear) sh.fragmentShader=COMIC_GLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n if(uComic>0.5) diffuseColor.rgb=wearDetail(diffuseColor.rgb,normalize(vWN),vWP);');
     sh.fragmentShader='uniform vec3 uRimCol; uniform sampler2D uGrey; uniform vec3 uGO; uniform float uComic; uniform float uPx; uniform float uComicA; varying vec3 vWP; varying vec3 vWN;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
 
-    #if NUM_DIR_LIGHTS > 0
+    #if NUM_DIR_LIGHTS > 0 && ${GFX_MAX?0:1}
       vec3 vdir=normalize(vViewPosition); vec3 nn=normalize(normal);
       float ndl=dot(nn,directionalLights[0].direction); float fr=1.0-max(dot(nn,vdir),0.0);
       float rim=smoothstep(0.62,0.7,fr)*smoothstep(-0.15,0.35,ndl);
@@ -760,17 +794,17 @@ function richToon(m,spec,paint,wear){ m.onBeforeCompile=sh=>{ sh.uniforms.uRimCo
       ${spec?`vec3 hv=normalize(directionalLights[0].direction+vdir); outgoingLight+=directionalLights[0].color*smoothstep(0.962,0.97,dot(nn,hv))*${spec.toFixed(2)};`:''}
     #endif
       { vec4 gq=texture2D(uGrey,(vWP.xz-uGO.xy)/uGO.z+0.5); float gL=dot(outgoingLight,vec3(0.3,0.59,0.11)); outgoingLight=mix(outgoingLight,vec3(gL)*mix(vec3(1.0),gq.rgb,0.5)*0.7,gq.a); /* Teo 27/11: grigio un po' più scuro (era 0.82) */ }
-    #include <opaque_fragment>`); };
-  m.customProgramCacheKey=()=>'rich'+(spec||0)+(paint?'p':'')+(wear?'w':''); return m; }
-const toon=(o={})=>{ const {spec,paint,wear,...r}=o; return richToon(new THREE.MeshToonMaterial({gradientMap:gm,...r}),spec,paint,wear); };
+    #include <opaque_fragment>`); if(GFX_MAX&&(detail||paint||wear)) maxDetail(sh); };
+  m.customProgramCacheKey=()=>'rich'+(spec||0)+(paint?'p':'')+(wear?'w':'')+(GFX_MAX?'M'+(detail?'d':''):''); return m; }
+const toon=(o={})=>{ const {spec,paint,wear,detail,...r}=o; return richToon(GFX_MAX?maxMaterial(r,spec):new THREE.MeshToonMaterial({gradientMap:gm,...r}),spec,paint,wear,detail); };
 const PAINTMAT=toon({vertexColors:true,paint:true}); // 🎨 prova "grafica dipinta" (Teo 28/11, ispirata a uno screenshot): mattoni, intonaco vissuto, coppi
-const VC=toon({vertexColors:true}); const LEAFMAT=toon({vertexColors:true}); // chiome con un materiale tutto loro: di notte si schiariscono un po' (prima diventavano macchie nere)
+const VC=toon({vertexColors:true,detail:true}); const LEAFMAT=toon({vertexColors:true}); // chiome con un materiale tutto loro: di notte si schiariscono un po' (prima diventavano macchie nere)
 const olCache={};
 function outlineMat(t){ if(olCache[t]) return olCache[t];
-  const m=new THREE.MeshBasicMaterial({color:0x2a2233,side:THREE.BackSide});
+  const m=new THREE.MeshBasicMaterial({color:0x2a2233,side:THREE.BackSide,visible:!GFX_MAX});
   m.onBeforeCompile=sh=>{ sh.uniforms.uOl=COMIC.uOl; sh.vertexShader='uniform float uOl;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += normal*'+t.toFixed(3)+'*uOl;'); };
   m.customProgramCacheKey=()=>'ol'+t; return olCache[t]=m; }
-function outlineView(t){ const k='v'+t; if(olCache[k]) return olCache[k]; const m=new THREE.MeshBasicMaterial({color:0x2a2233,side:THREE.BackSide});
+function outlineView(t){ const k='v'+t; if(olCache[k]) return olCache[k]; const m=new THREE.MeshBasicMaterial({color:0x2a2233,side:THREE.BackSide,visible:!GFX_MAX});
   m.onBeforeCompile=sh=>{ sh.uniforms.uOl=COMIC.uOl; sh.vertexShader='uniform float uOl;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n mvPosition.xyz += normalize(normalMatrix*normal)*'+t.toFixed(3)+'*uOl; gl_Position=projectionMatrix*mvPosition;'); };
   m.customProgramCacheKey=()=>'olv'+t; return olCache[k]=m; }
 function withOutline(mesh,t=0.05){ const o=new THREE.Mesh(mesh.geometry,outlineMat(t)); mesh.add(o); return mesh; }
@@ -791,8 +825,8 @@ const BLOB=[blobGeo(10,0.16,1),blobGeo(10,0.16,2),blobGeo(10,0.18,3)];
 
 // ---------- luci (l'area delle ombre segue il giocatore) ----------
 const hemi=new THREE.HemisphereLight(0xbde3ff,0x6b8f4e,1); scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,2); sun.castShadow=true; sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
-Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:220}); sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.05; sun.shadow.radius=LOW?2:4.5; scene.add(sun,sun.target); // ombre dai bordi morbidi (sul PC di più)
+const sun=new THREE.DirectionalLight(0xffffff,2); sun.castShadow=true; { const ms=GFX_MAX?Math.min(4096,renderer.capabilities.maxTextureSize):LOW?1024:2048; sun.shadow.mapSize.set(ms,ms); }
+Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:220}); sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.05; sun.shadow.radius=GFX_MAX?3.5:LOW?2:4.5; scene.add(sun,sun.target); // ombre dai bordi morbidi (sul PC di più)
 // ---------- TELECAMERA ISOMETRICA "che respira": dall'alto per vedere il Grigio, zoom fino quasi alla terza persona,
 // e nei momenti importanti (caramella, panchina, campane…) si avvicina da sola per farti vedere la scena, poi torna su ----------
 const ZOOM_DEF=0.34; /* Teo 27/11: la telecamera era troppo lontana (prima 0.62-0.66) */
@@ -5110,7 +5144,7 @@ function phRender(){ const a=PH.app, B=PH.body; let t='Karmapolis', h='';
   else if(a==='karma'){ t='Karma'; h='<div class="row"><span>🪃 Karma</span><b>'+Math.round(G.karma)+'</b></div><div class="row"><span>🍬 Caramelle</span><b>'+(G.candies|0)+'</b></div><div class="row"><span>⛽ Benzina</span><b>'+Math.round(HOME.fuel)+'%</b></div>'; }
   else if(a==='news'){ t='Novità'; const N=window.__NEWS||[]; h=N.map(n=>'<h4>'+n.v+' <small style="opacity:.6;font-weight:500">'+n.d+'</small></h4><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join(''); }
   else if(a==='help'){ t='Comandi'; h=document.getElementById('howto').innerHTML+'<p class="note">📱 Telefono: pulsante 📱, tasto P, joypad View.</p><p class="note">🎮 Joypad: levetta sinistra = muoversi · levetta destra = girare la visuale, su/giù = zoom · croce ⬆️⬇️ = zoom · vicino a una persona la croce sceglie la cura nella nuvoletta e <b>A</b> la usa (oppure X 😄 · Y 👂 · B 🌬️ · RB 🗣️ · LB 🍬).</p>'; }
-  else if(a==='set'){ t='Opzioni'; h='<div class="row"><span>🔊 Suoni</span><button type="button" class="tog'+(soundOn?' on':'')+'" data-do="snd">'+(soundOn?'Sì':'No')+'</button></div><div class="row"><span>🎵 Musica</span><button type="button" class="tog'+(AUD.music?' on':'')+'" data-do="mus">'+(AUD.music?'Sì':'No')+'</button></div><div class="row"><span>⛶ Schermo intero</span><button type="button" class="tog" data-do="full">Apri</button></div><div class="row"><span>📳 Vibrazione</span><button type="button" class="tog'+(VIB?' on':'')+'" data-do="vib">'+(VIB?'Sì':'No')+'</button></div><div class="row"><span>🚁 Modalità drone<br><small style="opacity:.6">'+(HOME.active?'solo in città, non in casa':'voli sopra la città')+'</small></span><button type="button" class="tog'+(DRONE.on?' on':'')+'" data-do="drone"'+(HOME.active?' disabled':'')+'>'+(DRONE.on?'Sì':'No')+'</button></div><div class="row"><span>🎨 Grafica minima<br><small style="opacity:.6">per telefoni lenti</small></span><button type="button" class="tog'+(GFX_MIN?' on':'')+'" data-do="gfx">'+(GFX_MIN?'Sì':'No')+'</button></div><div class="note">'+((document.getElementById('devTitle')||{}).textContent||'')+' · versione di prova</div><div class="note" style="font-size:10px;opacity:.7;word-break:break-word">📱 '+(window.__devLine?window.__devLine():'').replace(/</g,'')+'</div>'; }
+  else if(a==='set'){ t='Opzioni'; h='<div class="row"><span>🔊 Suoni</span><button type="button" class="tog'+(soundOn?' on':'')+'" data-do="snd">'+(soundOn?'Sì':'No')+'</button></div><div class="row"><span>🎵 Musica</span><button type="button" class="tog'+(AUD.music?' on':'')+'" data-do="mus">'+(AUD.music?'Sì':'No')+'</button></div><div class="row"><span>⛶ Schermo intero</span><button type="button" class="tog" data-do="full">Apri</button></div><div class="row"><span>📳 Vibrazione</span><button type="button" class="tog'+(VIB?' on':'')+'" data-do="vib">'+(VIB?'Sì':'No')+'</button></div><div class="row"><span>🚁 Modalità drone<br><small style="opacity:.6">'+(HOME.active?'solo in città, non in casa':'voli sopra la città')+'</small></span><button type="button" class="tog'+(DRONE.on?' on':'')+'" data-do="drone"'+(HOME.active?' disabled':'')+'>'+(DRONE.on?'Sì':'No')+'</button></div><div class="row"><span>✨ Grafica massima<br><small style="opacity:.6">per PC potenti · il gioco si ricarica</small></span><button type="button" class="tog'+(GFX_MAX?' on':'')+'" data-do="gfxmax">'+(GFX_MAX?'Sì':'No')+'</button></div><div class="row"><span>🎨 Grafica minima<br><small style="opacity:.6">per telefoni lenti</small></span><button type="button" class="tog'+(GFX_MIN?' on':'')+'" data-do="gfx">'+(GFX_MIN?'Sì':'No')+'</button></div><div class="note">'+((document.getElementById('devTitle')||{}).textContent||'')+' · versione di prova</div><div class="note" style="font-size:10px;opacity:.7;word-break:break-word">📱 '+(window.__devLine?window.__devLine():'').replace(/</g,'')+'</div>'; }
   else if(a==='friends'){ t='Amici'; const L=PH.lobby||(PH.lobby={me:false,t0:performance.now(),people:[['Antony','💪',1.2],['Carlo','😄',3.5],['Leo','😠',7]]}); const el=(performance.now()-L.t0)/1000;
     h='<h4>👥 Partita con gli amici</h4><div class="pl"><span class="av">🙂</span><b>Tu</b><span class="st'+(L.me?' ok':'')+'">'+(L.me?'PRONTO':'non pronto')+'</span></div>'+
       L.people.map(([n,e,d])=>'<div class="pl"><span class="av">'+e+'</span><b>'+n+'</b><span class="st'+(el>d?' ok':'')+'">'+(el>d?'PRONTO':(n==='Leo'?'sta arrivando…':'…'))+'</span></div>').join('');
@@ -5143,7 +5177,7 @@ PH.btn.addEventListener('click',()=>{ if(PH.on) phoneClose(); else phoneOpen(PH.
 PH.toast.addEventListener('click',()=>phoneOpen(carloAvail()?'carlo':'friends'));
 document.getElementById('phBack').addEventListener('click',()=>{ if(PH.app==='home'){ phoneClose(); return; } PH.app='home'; phRender(); });
 PH.body.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.app){ PH.app=b.dataset.app; if(PH.app==='friends') PH.lobby=null; phRender(); PH.body.scrollTop=0; return; }
-  const d=b.dataset.do; if(d==='fpv'){ fpvSet(!FPV.on); if(FPV.on) phoneClose(); else phRender(); } else if(d==='drone'){ droneSet(!DRONE.on); if(DRONE.on) phoneClose(); else phRender(); } else if(d==='snd'){ sndBtn.click(); phRender(); } else if(d==='mus'){ musBtn.click(); phRender(); } else if(d==='full'){ document.getElementById('full').click(); } else if(d==='vib'){ VIB=!VIB; try{ localStorage.setItem('karmapolis_vib',VIB?'1':'0'); }catch(e){} if(VIB) rumble(0.6,0.6,120); phRender(); } else if(d==='gfx'){ setGfxMin(!GFX_MIN); if(!GFX_MIN){ PR_MIN=LOW?0.9:1; } phRender(); }
+  const d=b.dataset.do; if(d==='fpv'){ fpvSet(!FPV.on); if(FPV.on) phoneClose(); else phRender(); } else if(d==='drone'){ droneSet(!DRONE.on); if(DRONE.on) phoneClose(); else phRender(); } else if(d==='snd'){ sndBtn.click(); phRender(); } else if(d==='mus'){ musBtn.click(); phRender(); } else if(d==='full'){ document.getElementById('full').click(); } else if(d==='vib'){ VIB=!VIB; try{ localStorage.setItem('karmapolis_vib',VIB?'1':'0'); }catch(e){} if(VIB) rumble(0.6,0.6,120); phRender(); } else if(d==='gfxmax'){ if(b.dataset.ok){ window.__gfxChoose(GFX_MAX?'fumetto':'max'); } else { b.dataset.ok='1'; b.textContent='Ricarico?'; } } else if(d==='gfx'){ setGfxMin(!GFX_MIN); if(!GFX_MIN){ PR_MIN=LOW?0.9:1; } phRender(); }
   else if(d==='lv'){ const n=+b.dataset.lv; LV.n=n; LV.best=Math.max(LV.best,n); saveLevels(); PH.resetAsk=false; if(HOME.active){ HOME.pendingLevel=true; copMsgT=4; msg.innerHTML='🎯 <b>Livello '+n+'</b> scelto: esci di casa per giocarlo.'; } else { document.getElementById('restart').click(); copMsgT=4; msg.innerHTML='🎯 <b>Livello '+n+'</b>: si riparte da qui!'; } phRender(); }
   else if(d==='lvreset'){ if(!PH.resetAsk){ PH.resetAsk=true; phRender(); return; } PH.resetAsk=false; LV.n=1; LV.best=1; LV.stars={}; saveLevels(); if(HOME.active) HOME.pendingLevel=true; else document.getElementById('restart').click(); copMsgT=4; msg.innerHTML='🔄 Livelli azzerati: si riparte dal livello 1.'; phRender(); }
   else if(d==='ready'){ PH.lobby.me=!PH.lobby.me; phRender(); }
@@ -5259,7 +5293,40 @@ const _c1=new THREE.Color();
    sul telefono, quando la risoluzione è ridotta, la scena si disegna in un'immagine (con 4 campioni per pixel se il telefono li regge)
    e poi un passaggio FXAA ammorbidisce i bordi rimasti a scalini. Sul PC e con la grafica minima non serve. */
 const AA={rt:null,mat:null,quad:null,cam:null,on:false,size:new THREE.Vector2()};
-function renderAA(){ COMIC.uPx.value=renderer.getPixelRatio(); const want=ECO && !GFX_MIN && GL2 && PR<Math.min(devicePixelRatio,2)-0.05 && !AA.fail;
+// ✨ grafica massima: cielo da riflettere, ombre di contatto (GTAO), bagliori (bloom) e luci che seguono notte e pioggia
+const MAXFX={c:null,w:0,h:0,pr:0,n:0,k:-1}; window.__maxfx=MAXFX;
+if(GFX_MAX){
+  { const es=new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+      vertexShader:'varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader:'varying vec3 vD; void main(){ vec3 d=normalize(vD); float up=d.y; vec3 sky=mix(vec3(0.85,0.92,1.0),vec3(0.22,0.45,0.9),smoothstep(0.0,0.7,up)); vec3 gnd=vec3(0.22,0.18,0.14); vec3 c=mix(gnd,sky,smoothstep(-0.08,0.08,up)); float s=max(dot(d,normalize(vec3(0.45,0.7,0.35))),0.0); c+=vec3(9.0,7.5,5.5)*pow(s,250.0)+vec3(0.5,0.4,0.25)*pow(s,12.0); c+=vec3(0.9)*smoothstep(0.55,0.9,sin(atan(d.z,d.x)*9.0))*smoothstep(0.02,0.1,up)*(1.0-smoothstep(0.2,0.32,up))*0.6; gl_FragColor=vec4(c,1.0); }'})));
+    const pm=new THREE.PMREMGenerator(renderer); scene.environment=pm.fromScene(es,0.02).texture; pm.dispose(); }
+  Promise.all(['EffectComposer','RenderPass','GTAOPass','UnrealBloomPass','OutputPass'].map(n=>import('three/addons/postprocessing/'+n+'.js'))).then(([EC,RP,AO,UB,OP])=>{
+    const v=renderer.getDrawingBufferSize(new THREE.Vector2()), c=new EC.EffectComposer(renderer,new THREE.WebGLRenderTarget(v.x,v.y,{type:THREE.HalfFloatType,samples:4}));
+    c.addPass(new RP.RenderPass(scene,camera));
+    try{ const ao=new AO.GTAOPass(scene,camera,v.x,v.y); ao.updateGtaoMaterial({radius:0.6,distanceExponent:1.5,thickness:1.2,scale:1.1,samples:16}); ao.blendIntensity=0.85;
+      // nella passata delle ombre di contatto non devono finire scritte, nuvole, vetri trasparenti e contorni
+      const ov=ao.overrideVisibility.bind(ao); ao.overrideVisibility=function(){ ov(); scene.traverse(o=>{ const m=o.material; if(o.isSprite||(m&&!Array.isArray(m)&&(m.transparent||m.visible===false||m.depthWrite===false))) o.visible=false; }); };
+      c.addPass(ao); MAXFX.ao=ao; }catch(e){ console.warn('ombre di contatto',e); }
+    c.addPass(new UB.UnrealBloomPass(new THREE.Vector2(v.x,v.y),0.28,0.45,1.05));
+    c.addPass(new OP.OutputPass()); MAXFX.c=c; window.__gfxPost=true;
+  }).catch(e=>{ console.warn('effetti della grafica massima non caricati',e); window.__gfxPost=false; });
+}
+// gli shader scritti a mano (acqua, cielo, pioggia…) danno colori già pronti per lo schermo: con gli effetti vanno riportati in "lineare" o sbiadiscono
+function maxFixShaders(){ scene.traverse(o=>{ for(const m of [].concat(o.material||[])){ if(!m.isShaderMaterial||m.userData.kmLin) continue; m.userData.kmLin=true;
+  if(/colorspace_fragment/.test(m.fragmentShader)||!/void main\s*\(\s*\)/.test(m.fragmentShader)) continue;
+  m.fragmentShader=m.fragmentShader.replace(/void main\s*\(\s*\)/,'void kmMain()')+'\nvoid main(){ kmMain(); gl_FragColor.rgb=pow(max(gl_FragColor.rgb,vec3(0.0)),vec3(2.2)); }'; m.needsUpdate=true; } }); }
+function renderMax(){ if(!MAXFX.c){ renderer.render(scene,camera); return; }
+  const k=(1-0.82*(SKYFX.night||0))*(1-0.35*W.rain)*(HOME.active?0.8:1);
+  if(Math.abs(k-MAXFX.k)>0.02||MAXFX.n%120===0){ MAXFX.k=k; for(const m of MAXMATS) m.envMapIntensity=m.userData.env*k; }
+  MAXU.uWet.value=HOME.active?0:THREE.MathUtils.clamp(Math.max(W.wet||0,W.rain||0),0,1);
+  if(MAXFX.n++%90===0) maxFixShaders();
+  if(MAXFX.ao) MAXFX.ao.enabled=!MIL.on; // in città le ombre di contatto costano troppo (ridisegnano tutta la scena) e si notano poco
+  const w=innerWidth, h=innerHeight; if(w!==MAXFX.w||h!==MAXFX.h||PR!==MAXFX.pr){ MAXFX.w=w; MAXFX.h=h; MAXFX.pr=PR; MAXFX.c.setPixelRatio(PR); MAXFX.c.setSize(w,h); }
+  // più sole e meno luce di riempimento (c'è già il cielo riflesso): ombre più decise. I valori del gioco si rimettono subito dopo
+  const hi=hemi.intensity, si=sun.intensity; hemi.intensity=hi*(0.42+0.4*(SKYFX.night||0)); sun.intensity=si*1.35; // di notte un po' più di riempimento, se no è buio pesto
+  try{ MAXFX.c.render(); }catch(e){ console.warn('effetti',e); MAXFX.c=null; renderer.setRenderTarget(null); }
+  hemi.intensity=hi; sun.intensity=si; }
+function renderAA(){ COMIC.uPx.value=renderer.getPixelRatio(); if(GFX_MAX){ renderMax(); return; } const want=ECO && !GFX_MIN && GL2 && PR<Math.min(devicePixelRatio,2)-0.05 && !AA.fail;
   if(!want){ renderer.render(scene,camera); return; }
   try{ renderer.getDrawingBufferSize(AA.size); const w=AA.size.x|0, h=AA.size.y|0;
     if(!AA.rt){ AA.rt=new THREE.WebGLRenderTarget(w,h,{samples:4,type:THREE.UnsignedByteType}); AA.rt.texture.colorSpace=THREE.SRGBColorSpace;
@@ -5278,11 +5345,12 @@ function renderAA(){ COMIC.uPx.value=renderer.getPixelRatio(); const want=ECO &&
     if(AA.rt.width!==w||AA.rt.height!==h){ AA.rt.setSize(w,h); AA.mat.uniforms.res.value.set(1/w,1/h); }
     renderer.setRenderTarget(AA.rt); renderer.render(scene,camera); renderer.setRenderTarget(null); renderer.render(AA.scene,AA.cam);
   }catch(e){ AA.fail=true; console.warn('anti-scalette',e); renderer.setRenderTarget(null); renderer.render(scene,camera); } }
-function setGfxMin(on){ GFX_MIN=on; try{ localStorage.setItem('karmapolis_gfxmin',on?'1':'0'); }catch(e){} if(on){ if(!ECO) goEco(); FPS_CAP=30; PR_MIN=Math.min(PR_MAX,0.9); PR=Math.max(PR_MIN,Math.min(PR,1.2)); renderer.setPixelRatio(PR); resize(); } /* 29/11: anche al minimo la risoluzione non scende più sotto 0,9 (prima arrivava a 0,6: tutto sgranato) */
+function setGfxMin(on){ if(GFX_MAX){ if(on) window.__gfxChoose('min'); return; } GFX_MIN=on; try{ localStorage.setItem('karmapolis_gfxmin',on?'1':'0'); }catch(e){} if(on){ if(!ECO) goEco(); FPS_CAP=30; PR_MIN=Math.min(PR_MAX,0.9); PR=Math.max(PR_MIN,Math.min(PR,1.2)); renderer.setPixelRatio(PR); resize(); } /* 29/11: anche al minimo la risoluzione non scende più sotto 0,9 (prima arrivava a 0,6: tutto sgranato) */
   sun.castShadow=true; { const ms=on?1024:(ECO?1024:2048); if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } } /* 29/11 Teo: "non vedo le ombre" → anche con la grafica minima le ombre restano (più leggere) */ for(const k in olCache) olCache[k].visible=!on; fpsEl.textContent=''; }
 function goEco(){ ECO=true; PR_MIN=Math.min(PR_MAX,1.1); /* 29/11 Teo: "prima era nitidissimo": in modalità leggera la risoluzione resta alta (prima poteva scendere a 0,75) */ renderer.shadowMap.autoUpdate=false; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
 function adaptRes(dt){ if(!window.__ready || window.__pause) return; fAcc+=dt; fN++; if(fAcc<1.5) return; const fps=fN/fAcc; fAcc=0; fN=0;
-  fpsEl.textContent=Math.round(fps)+' fps'+(FPS_CAP===30?' fissi':'')+(ECO?' · leggera':'');
+  fpsEl.textContent=Math.round(fps)+' fps'+(FPS_CAP===30?' fissi':'')+(ECO?' · leggera':'')+(GFX_MAX?' · massima':'');
+  if(GFX_MAX){ if(FPSG.grace>0) FPSG.grace-=1.5; else if(fps<28){ if(++slowN>=4 && !FPSG.told){ FPSG.told=true; copMsgT=5; msg.innerHTML='⚙️ La grafica <b>massima</b> qui va a scatti: da 📱 → Opzioni puoi tornare a <b>Fumetto</b>.'; } } else slowN=0; return; }
   // 1) sotto i 52 fps: modalità leggera · 2) se anche così non tiene i 60 (o parte già sotto i 40): 30 fps FISSI
   // 28/11 (Teo: "il mio S22 parte a 60 e poi si mette a 30"): niente controlli nei secondi dopo un caricamento (viaggio, casa, paese), 3 controlli lenti di fila invece di 2, e da 30 fissi si RIPROVA ogni tanto a tornare a 60
   if(FPSG.grace>0){ FPSG.grace-=1.5; slowN=0; }
