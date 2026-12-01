@@ -5183,7 +5183,9 @@ FSH.btn.addEventListener('click',()=>{ FSH.done=true; },true);
 function updateFsHint(){ const el=FSH.el; if(!el) return; const show=window.__ready && LOW && !FSH.done && !fsIsOn() && !window.__newsOpen && !PH.on && !HOME.editor && document.getElementById('over').hidden && !document.querySelector('.menuov:not([hidden]),#shopMenu:not([hidden]),#copMenu:not([hidden]),#taxiMenu:not([hidden])') && !FSH.btn.hidden && FSH.btn.offsetParent!==null;
   FSH.btn.classList.toggle('fsPulse',show); if(!show){ if(el.style.display!=='none') el.style.display='none'; return; }
   const r=FSH.btn.getBoundingClientRect(); el.style.display='block'; const w=el.offsetWidth; let x=r.left+r.width/2; const minX=w/2+6, maxX=innerWidth-w/2-6; const cx=Math.min(maxX,Math.max(minX,x)); el.style.left=cx+'px'; el.style.top=(r.top-6)+'px'; el.querySelector('.ta').style.marginLeft=(x-cx-10)+'px'; }
-function loop(ts){ if(ts!==undefined && !window.__pause && ts-lastTs<1000/FPS_CAP-1.2){ requestAnimationFrame(loop); return; } if(ts!==undefined) lastTs=ts;
+function loop(ts){ const step=1000/FPS_CAP; if(ts!==undefined && !window.__pause && ts-lastTs<step-1.2){ requestAnimationFrame(loop); return; }
+  /* limite fotogrammi a passo fisso: ripartendo da ts, sugli schermi a 75/90/144 Hz si scendeva a 37-48 fps e il gioco si credeva affaticato */
+  if(ts!==undefined){ lastTs+=step; if(ts-lastTs>step) lastTs=ts; }
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime; try{ pollPad(dt); }catch(e){} try{ updatePhone(dt); }catch(e){ console.warn('telefono',e); } try{ updateFsHint(); }catch(e){} wU.uTime.value=t; wU.uCam.value.copy(camera.position);
   updateLife(t); if(window.__ready && !PORTRAIT_MQ.matches) updateWorld(dt); // in verticale sul telefono il gioco resta in pausa
   if(ECO && ((++frameN)%(GFX_MIN?3:2)===0 || (player.veh?Math.abs(player.veh.speed)>3:player.speed>2.2))) renderer.shadowMap.needsUpdate=true; // sul telefono le ombre si ridisegnano a fotogrammi alterni, ma se corri o guidi ogni fotogramma: altrimenti l'ombra del corpo "salta" sulle gambe (le gambe che vibravano)
